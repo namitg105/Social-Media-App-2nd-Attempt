@@ -8,8 +8,10 @@ class FirebaseAuthRepo implements AuthRepo {
   Future<AppUser?> loginWithEmailPassword(String email, String password) async {
     try {
       //attempt sign in
+        print("Attempting Firebase login...");
       UserCredential userCredential = await firebaseAuth
           .signInWithEmailAndPassword(email: email, password: password);
+print("Firebase login successful");
 
       //once we are signed in , create our user
       AppUser user = AppUser(
@@ -23,6 +25,7 @@ class FirebaseAuthRepo implements AuthRepo {
     }
     //catch any errors
     catch (e) {
+       print("Firebase login error: $e");
       throw Exception('Login failed: $e');
     }
   }

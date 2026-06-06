@@ -32,15 +32,19 @@ class AuthCubit extends Cubit<AuthState> {
   //login with email pw
   Future<void> login(String email, String pw) async {
     try {
+      print("AuthCubit login called");
       emit(AuthLoading());
       final user = await authRepo.loginWithEmailPassword(email, pw);
       if (user != null) {
+        print("EMITTING AUTHENTICATED");
         _currentUser = user;
         emit(Authenticated(user));
       } else {
+         print("USER IS NULL");
         emit(Unauthenticated());
       }
     } catch (e) {
+       print("LOGIN ERROR: $e");
       emit(AuthError(e.toString()));
       emit(Unauthenticated());
     }
