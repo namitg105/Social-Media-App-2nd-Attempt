@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:social_media_app_2nd_attempt/features/auth/presentation/cubits/auth_cubit.dart';
+import 'package:social_media_app_2nd_attempt/features/home/presentation/components/my_drawer.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -12,14 +11,14 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
+    //build ui 
     return  Scaffold(
       appBar: AppBar(
-        actions: [
-          IconButton(onPressed:context.read<AuthCubit>().logout, icon:const Icon( Icons.logout))
-        ],
+        
         title: const Text("Home"),
         centerTitle: true,
       ),
+      drawer:const  MyDrawer(),
     );
   }
 }

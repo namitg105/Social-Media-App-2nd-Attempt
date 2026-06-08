@@ -1,17 +1,19 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/domain/entities/app_user.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/domain/repos/auth_repo.dart';
 
 class FirebaseAuthRepo implements AuthRepo {
   final FirebaseAuth firebaseAuth = FirebaseAuth.instance;
+  final FirebaseFirestore firebaseFirestore = FirebaseFirestore.instance;
   @override
   Future<AppUser?> loginWithEmailPassword(String email, String password) async {
     try {
       //attempt sign in
-        print("Attempting Firebase login...");
+      print("Attempting Firebase login...");
       UserCredential userCredential = await firebaseAuth
           .signInWithEmailAndPassword(email: email, password: password);
-print("Firebase login successful");
+      print("Firebase login successful");
 
       //once we are signed in , create our user
       AppUser user = AppUser(
@@ -20,12 +22,13 @@ print("Firebase login successful");
         name: '',
       );
 
+     
       //return Appuser
       return user;
     }
     //catch any errors
     catch (e) {
-       print("Firebase login error: $e");
+      print("Firebase login error: $e");
       throw Exception('Login failed: $e');
     }
   }
@@ -38,14 +41,21 @@ print("Firebase login successful");
   ) async {
     try {
       //attempt sign up
-      UserCredential userCredential = await firebaseAuth.
-          createUserWithEmailAndPassword(email: email, password: password);
+      UserCredential userCredential = await firebaseAuth
+          .createUserWithEmailAndPassword(email: email, password: password);
       //once we are signed up , create our user
       AppUser user = AppUser(
         uid: userCredential.user!.uid,
         email: email,
-        name: name ,
+        name: name,
       );
+
+       //save user data to firestore
+      await firebaseFirestore
+          .collection("users")
+          .doc(user.uid)
+          .set(user.toJson());
+
 
       //return Appuser
       return user;
@@ -55,24 +65,22 @@ print("Firebase login successful");
   }
 
   @override
-  Future<void> logout() async{
+  Future<void> logout() async {
     try {
       await firebaseAuth.signOut();
     } catch (e) {
-            throw Exception('Logout failed: $e');
-
+      throw Exception('Logout failed: $e');
     }
   }
 
   @override
-  Future<AppUser?> getCurrentUser() async  {
-  
-  //return AppUser? because maybe no user is logged in.
-  
+  Future<AppUser?> getCurrentUser() async {
+    //return AppUser? because maybe no user is logged in.
+
     try {
-  //get currently logged in user from firebase
-  final currentFirebaseUser=firebaseAuth.currentUser;
-/*This is NOT async.
+      //get currently logged in user from firebase
+      final currentFirebaseUser = firebaseAuth.currentUser;
+      /*This is NOT async.
 No await needed.
 Why?
 Because Firebase already stores the current user in memory.
@@ -80,18 +88,19 @@ Simply reads:
 Who is currently signed in?
 */
 
+      //no user logged in
+      if (currentFirebaseUser == null) {
+        return null;
+      }
 
-//no user logged in 
-if(currentFirebaseUser== null){
-  return null;
-}
-
-// user exists
-return AppUser(uid: currentFirebaseUser.uid, email: currentFirebaseUser.email!, name: '');
-    } 
-      catch (e) {
-  throw Exception('Get current user failed: $e');
-}
+      // user exists
+      return AppUser(
+        uid: currentFirebaseUser.uid,
+        email: currentFirebaseUser.email!,
+        name: '',
+      );
+    } catch (e) {
+      throw Exception('Get current user failed: $e');
     }
   }
-  
+}
