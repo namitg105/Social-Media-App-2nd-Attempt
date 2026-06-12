@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/presentation/components/my_button.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/presentation/components/my_text_field.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/presentation/cubits/auth_cubit.dart';
+import 'package:social_media_app_2nd_attempt/features/responsive/constrained_scaffold.dart';
 
 class LoginPage extends StatefulWidget {
   final void Function()? togglePages;
@@ -63,7 +64,7 @@ class _LoginPageState extends State<LoginPage> {
   //build ui
   Widget build(BuildContext context) {
     //SCAFFOLD
-    return Scaffold(
+    return ConstrainedScaffold(
       //body
       body: SafeArea(
         child: Center(

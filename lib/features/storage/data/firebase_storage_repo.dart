@@ -6,6 +6,8 @@ import 'package:social_media_app_2nd_attempt/features/storage/domain/storage_rep
 
 class FirebaseStorageRepo implements StorageRepo{
   final FirebaseStorage storage =FirebaseStorage.instance;
+
+//PROFILE PICTURES-> UPLOAD PROFILE PICTURES TO STORAGE
   //mobile platforms
 @override
 Future<String?> uploadProfileImageMobile(String path, String fileName){
@@ -19,6 +21,22 @@ Future<String?> uploadProfileImageWeb(Uint8List fileBytes, String fileName){
   return _uploadFileBytes(fileBytes, fileName, "profile_images");
   }
 
+//pOST PICTURES-> UPLOAD POST PICTURES TO STORAGE
+@override
+Future<String?> uploadPostImageWeb(Uint8List fileBytes, String fileName)async{
+  return _uploadFileBytes(fileBytes, fileName, "post_images");
+
+}
+
+
+@override
+Future<String?> uploadPostImageMobile(String path, String fileName)async{
+return _uploadFile(path, fileName, "post_images");
+
+}
+
+
+
 
 
 /*
@@ -28,7 +46,8 @@ HELPER METHODS -TO UPLOAD FILES TO STORAGE
 Future<String?> _uploadFile(String path, String fileName, String folder)async{
   try{
 //get file using path
-final file=File(path);
+final file=File(path
+);
 
 //create storage reference to storage location
 final storageRef=storage.ref().child('$folder/$fileName');

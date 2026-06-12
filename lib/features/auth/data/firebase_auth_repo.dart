@@ -15,11 +15,17 @@ class FirebaseAuthRepo implements AuthRepo {
           .signInWithEmailAndPassword(email: email, password: password);
       print("Firebase login successful");
 
+//before when we created our AppUsser ,we only had userid and email , but now we have the profile info for the user , 
+//so we fetch that aslo 
+
+//fetch user doc form firestore
+DocumentSnapshot userDoc=await firebaseFirestore.collection("users").doc(userCredential.user!.uid).get();
+
       //once we are signed in , create our user
       AppUser user = AppUser(
         uid: userCredential.user!.uid,
         email: email,
-        name: '',
+        name:userDoc['name'],
       );
 
      
@@ -93,11 +99,19 @@ Who is currently signed in?
         return null;
       }
 
+      //fetch user doc form firestore
+DocumentSnapshot userDoc=await firebaseFirestore.collection("users").doc(currentFirebaseUser.uid).get();
+
+//check if userDoc exists
+if(!userDoc.exists){
+  return null;
+}
+
       // user exists
       return AppUser(
         uid: currentFirebaseUser.uid,
         email: currentFirebaseUser.email!,
-        name: '',
+        name: userDoc['name'],
       );
     } catch (e) {
       throw Exception('Get current user failed: $e');

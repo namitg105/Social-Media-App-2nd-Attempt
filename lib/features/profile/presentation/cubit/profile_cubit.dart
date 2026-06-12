@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:social_media_app_2nd_attempt/features/profile/domain/entities/profile_user.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/domain/repo/profile_repo.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/presentation/cubit/profile_states.dart';
 import 'package:social_media_app_2nd_attempt/features/storage/domain/storage_repo.dart';
@@ -11,8 +12,8 @@ class ProfileCubit extends Cubit<ProfileState> {
 
   ProfileCubit({required this.profileRepo, required this.storageRepo}) : super(ProfileInitial());
 
-  //fetch user profile using repo
-  Future<void> fetchUserProfile(String uid) async {
+  //fetch user profile using repo -> useful for loading user for single profile for profile pages(2:10)
+Future<void> fetchUserProfile(String uid) async {
     try {
       emit(ProfileLoading());
       final user = await profileRepo.fetchUserProfile(uid);
@@ -26,8 +27,19 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
+
+//return user profile given uid ->useful or loading many profiles for posts
+Future<ProfileUser?> getUserProfile(String uid) async {
+    try {
+      return await profileRepo.fetchUserProfile(uid);
+    } catch (e) {
+      // Handle error if needed
+      return null;
+    }
+  }
+
   //update bio and or profile picture
-  Future<void> updateProfile({
+Future<void> updateProfile({
     required String uid, //gonna req it to know which user we are updating
     String? newBio,
     Uint8List? imageWebBytes,
@@ -219,6 +231,18 @@ await fetchUserProfile(uid);
 in your implementation. */
     } catch (e) {
       emit(ProfileError("Error updating profile: $e"));
+    }
+  }
+
+
+//toggle follow/unfollow
+Future<void> toggleFollow(String currentUserId, String targetUserId) async {
+    try {
+      await profileRepo.toggleFollow(currentUserId, targetUserId);
+      // refetch the profile to update the UI
+     // await fetchUserProfile(targetUserId); 2:57:56
+    } catch (e) {
+      emit(ProfileError("Error toggling follow: $e"));
     }
   }
 }

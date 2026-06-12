@@ -1,11 +1,19 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/domain/entities/app_user.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/presentation/cubits/auth_cubit.dart';
+import 'package:social_media_app_2nd_attempt/features/post/presentation/components/post_tile.dart';
+import 'package:social_media_app_2nd_attempt/features/post/presentation/cubits/post_cubit.dart';
+import 'package:social_media_app_2nd_attempt/features/post/presentation/cubits/post_states.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/presentation/components/bio_box.dart';
+import 'package:social_media_app_2nd_attempt/features/profile/presentation/components/follow_button.dart';
+import 'package:social_media_app_2nd_attempt/features/profile/presentation/components/profile_stats.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/presentation/cubit/profile_states.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/presentation/pages/edit_profile_page.dart';
+import 'package:social_media_app_2nd_attempt/features/profile/presentation/pages/follower_page.dart';
+import 'package:social_media_app_2nd_attempt/features/responsive/constrained_scaffold.dart';
 
 class ProfilePage extends StatefulWidget {
   final String uid; //to make this profile page not only for current user,
@@ -131,17 +139,70 @@ class _ProfilePageState extends State<ProfilePage> {
 
 Much cleaner.*/
 
+  //posts count
+  int postCount = 0;
+
   // on startup
   @override
   void initState() {
     super.initState();
 
     //load user profile
-    profileCubit.fetchUserProfile(widget.uid);// for emiting the states
+    profileCubit.fetchUserProfile(widget.uid); // for emiting the states
+  }
+
+  /*
+FOLLOW/UNFOLLOW
+
+ */
+  void followButtonPressed() {
+    final profileState = profileCubit.state;
+    if (profileState is! ProfileLoaded) {
+      return; //returm if profile is not loaded and wait for it to load
+    }
+
+    final profileUser = profileState.profileUser;
+    final isFollowing = profileUser.followers.contains(currentUser!.uid);
+
+    //optimistically updAte UI
+    setState(() {
+      //locally 2:57
+      //unfollow
+      if (isFollowing) {
+        profileUser.followers.remove(currentUser!.uid);
+      }
+      //follow
+      else {
+        profileUser.followers.add(currentUser!.uid);
+      }
+    });
+
+    //perform actual toggle in cubit
+    profileCubit.toggleFollow(currentUser!.uid, widget.uid).catchError((error) {
+      //revert the changes
+      setState(() {
+        //unfollow
+        if (isFollowing) {
+          profileUser.followers.add(currentUser!.uid);
+        }
+        //follow
+        else {
+          profileUser.followers.remove(currentUser!.uid);
+        }
+      });
+
+      // //show error message
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   SnackBar(content: Text("Error toggling follow: $error"))
+      // );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    //is own post
+    bool isOwnPost = (widget.uid == currentUser!.uid);
+
     return BlocBuilder<ProfileCubit, ProfileState>(
       builder: (context, state) {
         //loaded
@@ -149,14 +210,16 @@ Much cleaner.*/
           //get loaded user
           final user = state.profileUser;
 
-          return Scaffold(
+          return ConstrainedScaffold(
             appBar: AppBar(
               actions: [
-                IconButton(
-                  onPressed: () =>
-                      Navigator.push(context, MaterialPageRoute(builder: (context) =>  EditProfilePage(user: user,))),
-                  icon: const Icon(Icons.settings),
-                ),
+                //edit profile button
+                if (isOwnPost)
+                  IconButton(
+                    onPressed: () =>
+                        Navigator.push(context, MaterialPageRoute(builder: (context) => EditProfilePage(user: user))),
+                    icon: const Icon(Icons.settings),
+                  ),
               ],
               foregroundColor: Theme.of(context).colorScheme.primary,
               title: Text(user.name),
@@ -165,14 +228,16 @@ Much cleaner.*/
 
             //body: Center(//check why removing padding and center  has no effect
             //body: Padding(
-            body: Column(
+            body: ListView(
               children: [
                 //email
-                Text(user.email, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                Center(
+                  child: Text(user.email, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                ),
                 const SizedBox(height: 25),
 
                 //profile pic
-                Container(
+                /*   Container(
                   padding: const EdgeInsets.all(25),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.secondary,
@@ -187,9 +252,53 @@ Much cleaner.*/
                       color: Theme.of(context).colorScheme.primary,
                     ), //beacuse of wrapping Icon with center we have whole horizonatl line as Container(without using height adn width), try removing it and see the effects
                   ),
+                ),*/
+
+                /*CachedNetworkImage is useful for loading the image and also caching it (cahcing means saving it on the local storage, so we dont have to refetch it every single time ) */
+                CachedNetworkImage(
+                  imageUrl: user.profileImageUrl,
+                  //loading...
+                  placeholder: (context, url) => const CircularProgressIndicator(),
+
+                  //error->failed to load
+                  errorWidget: (context, url, error) =>
+                      Icon(Icons.person, size: 72, color: Theme.of(context).colorScheme.primary),
+
+                  /*when its loaded */
+                  imageBuilder: ((context, imageProvider) => Container(
+                    height: 120,
+                    width: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      image: DecorationImage(
+                        image: imageProvider, //before this was as a child:]
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  )),
+                ),
+                const SizedBox(height: 25),
+
+                //profile stats
+                ProfileStats(
+                  postCount: postCount,
+                  followerCount: user.followers.length,
+                  followingCount: user.following.length,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => FollowerPage(
+                        followers: user.followers,
+                       following: user.following),
+                    ),
+                  ),
                 ),
 
                 const SizedBox(height: 25),
+
+                //follow button
+                if (!isOwnPost)
+                  FollowButton(onPressed: followButtonPressed, isFollowing: user.followers.contains(currentUser!.uid)),
 
                 //bio box
                 Padding(
@@ -285,6 +394,43 @@ Much cleaner.*/
                   child: Row(
                     children: [Text("Posts", style: TextStyle(color: Theme.of(context).colorScheme.primary))],
                   ),
+                ),
+                const SizedBox(height: 10),
+
+                //list of posts from this user
+                BlocBuilder<PostCubit, PostsStates>(
+                  builder: (context, state) {
+                    // posts loaded..
+                    if (state is PostsLoaded) {
+                      // filter posts by user id
+                      final userPosts = state.posts.where((post) => post.userId == widget.uid).toList();
+
+                      postCount = userPosts.length;
+
+                      return ListView.builder(
+                        shrinkWrap: true, //static list 2:45
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: postCount,
+                        itemBuilder: (context, index) {
+                          // get individual post
+                          final post = userPosts[index];
+
+                          // return as post tile UI
+                          return PostTile(
+                            post: post,
+                            onDeletePressed: () => context.read<PostCubit>().deletePost(post.postId),
+                          );
+                        },
+                      );
+                    }
+
+                    // posts loading..
+                    if (state is PostsLoading) {
+                      return const Center(child: CircularProgressIndicator());
+                    } else {
+                      return const Center(child: Text("No Posts found"));
+                    }
+                  },
                 ),
               ],
             ),

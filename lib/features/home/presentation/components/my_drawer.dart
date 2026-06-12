@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/presentation/cubits/auth_cubit.dart';
 import 'package:social_media_app_2nd_attempt/features/home/presentation/components/my_drawer_tile.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/presentation/pages/profile_page.dart';
+import 'package:social_media_app_2nd_attempt/features/search/presentation/pages/serach_page.dart';
+import 'package:social_media_app_2nd_attempt/features/settings/pages/settings_page.dart';
 
 class MyDrawer extends StatelessWidget {
   const MyDrawer({super.key});
@@ -46,9 +48,9 @@ class MyDrawer extends StatelessWidget {
               );
               },),
               //search tile
-              MyDrawerTile(title: "S E A R C H", icon: Icons.search,onTap: (){},),
+              MyDrawerTile(title: "S E A R C H", icon: Icons.search,onTap: ()=>Navigator.push(context, MaterialPageRoute(builder: (context)=>const SearchPage())),),
               //settings tile
-              MyDrawerTile(title: "S E T T I N G S", icon: Icons.settings,onTap: (){},),
+              MyDrawerTile(title: "S E T T I N G S", icon: Icons.settings,onTap:  ()=>Navigator.push(context, MaterialPageRoute(builder: (context)=>const SettingsPage())),),
               
               const Spacer(),
               //logout tile

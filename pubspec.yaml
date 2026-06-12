@@ -40,7 +40,7 @@ dependencies:
   flutter_bloc: ^9.1.1
   cloud_firestore: ^6.5.0
   firebase_storage: ^13.4.2
-  file_picker: ^11.0.2
+  file_picker: 10.3.8
   cached_network_image: ^3.4.1
 
 dev_dependencies:

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/presentation/components/my_button.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/presentation/components/my_text_field.dart';
 import 'package:social_media_app_2nd_attempt/features/auth/presentation/cubits/auth_cubit.dart';
+import 'package:social_media_app_2nd_attempt/features/responsive/constrained_scaffold.dart';
 
 class RegisterPage extends StatefulWidget {
     final void Function()? togglePages;
@@ -65,7 +66,7 @@ emailController.dispose();
   Widget build(BuildContext context) {
     
     //SCAFFOLD
-    return Scaffold(
+    return ConstrainedScaffold(
       //body
       body: SafeArea(
         child: Center(

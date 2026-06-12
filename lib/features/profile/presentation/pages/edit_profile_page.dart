@@ -9,6 +9,7 @@ import 'package:social_media_app_2nd_attempt/features/auth/presentation/componen
 import 'package:social_media_app_2nd_attempt/features/profile/domain/entities/profile_user.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:social_media_app_2nd_attempt/features/profile/presentation/cubit/profile_states.dart';
+import 'package:social_media_app_2nd_attempt/features/responsive/constrained_scaffold.dart';
 
 class EditProfilePage extends StatefulWidget {
   final ProfileUser user;
@@ -27,10 +28,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   //pick image method
   Future<void> pickImage() async {
-    final result = await FilePicker.pickFiles(
+    final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
       withData: kIsWeb,
-    ); // FilePicker.platform.pickFiles; in video
+    ); // FilePicker.platform.pickFiles; in video becasue of file_picker: 10.3.8  which is older version //document this and post on twitter
 
     if (result != null) {
       setState(() {
@@ -103,7 +104,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Widget buildEditPage() {
-    return Scaffold(
+    return ConstrainedScaffold(
       appBar: AppBar(
         centerTitle: true,
         title: const Text("Edit Profile"),
@@ -120,13 +121,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
             child: Container(
               height: 200,
               width: 200,
-              decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondary, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondary, shape: BoxShape.circle
+              ),
+              clipBehavior: Clip.hardEdge,// to fit inside circle 
               child:
                   //display selected image for mobile
                   (!kIsWeb && imagePickedFile != null)
                   ?
                     //return image file
-                    Image.file(File(imagePickedFile!.path!))
+                    Image.file(File(imagePickedFile!.path!),
+                    fit: BoxFit.cover,)
                   //display selected image for web
                   : (kIsWeb && webImage != null)
                   ? Image.memory(webImage!)
@@ -141,7 +145,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       //error->failed to load
                       errorWidget: (context, url, error) =>
                           Icon(Icons.person, size: 72, color: Theme.of(context).colorScheme.primary),
-                      /*when its loaded */ imageBuilder: ((context, imageProvider) => Image(image: imageProvider)),
+                      /*when its loaded */ imageBuilder: ((context, imageProvider) => Image(image: imageProvider,
+                      fit: BoxFit.cover,/*not working */)),
                     ),
             ),
           ),

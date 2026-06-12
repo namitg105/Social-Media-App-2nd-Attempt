@@ -12,14 +12,21 @@ class FirebaseProfileRepo implements ProfileRepo {
 
       if (userDoc.exists) {
         final userData = userDoc.data();
+
         if (userData != null) {
+          //fetch followers and following
+          final followers=List<String>.from(userData['followers'] ?? []);
+          final following=List<String>.from(userData['following'] ?? []);
+
           return ProfileUser(
             uid: uid,
             email: userData["email"],
             name: userData["name"],
             bio: userData["bio"] ?? "",
+            followers: followers,
+            following: following,
             profileImageUrl: userData["profileImageUrl"].toString(),
-            /* ?? ""   why this is a dead code ?
+/* ?? ""   why this is a dead code ?
 
 profileImageUrl: userData["profileImageUrl"].toString() /* ?? "" */
 
@@ -110,6 +117,64 @@ profileImageUrl: userData["profileImageUrl"]?.toString() ?? "",*/
       //convert updated profile to json to store in firebase
     } catch (e) {
       throw (Exception(e));
+    }
+  }
+
+
+  @override
+  Future<void> toggleFollow(String currentUserId, String targetUserId)async {
+    try{
+//get current user doc
+
+final currentUserDoc=
+                      await firebaseFirestore.collection("users").doc(currentUserId).get();
+
+  //get target user doc
+final targetUserDoc=
+                      await firebaseFirestore.collection("users").doc(targetUserId).get();
+
+                      //make sure both of them exists
+if(currentUserDoc.exists && targetUserDoc.exists){
+final currentUserData=currentUserDoc.data();
+final targetUserData=targetUserDoc.data();
+
+//check current and target suer data
+if(currentUserData!=null && targetUserData!=null){
+  final List<String> currentFollowing =
+      List<String>.from(currentUserData['following'] ?? []);
+
+      //check if the current user is already follwoing  the target user or not 
+      if(currentFollowing.contains(targetUserId)){
+        //unfollow
+        await firebaseFirestore.collection("users").doc(currentUserId).update({
+          'following': FieldValue.arrayRemove([targetUserId])
+        });
+        await firebaseFirestore.collection("users").doc(targetUserId).update({
+          'followers': FieldValue.arrayRemove([currentUserId])
+        });
+      }
+      else{
+        //follow
+        await firebaseFirestore.collection("users").doc(currentUserId).update({
+          'following': FieldValue.arrayUnion([targetUserId])}
+          );
+          await firebaseFirestore.collection("users").doc(targetUserId).update({
+            'followers': FieldValue.arrayUnion([currentUserId])
+          });
+
+      }
+
+
+
+}
+
+}
+
+
+    }
+    catch(e){
+
+
     }
   }
 }
